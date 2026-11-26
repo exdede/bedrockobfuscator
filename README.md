@@ -2,6 +2,8 @@
 
 A simple client-side Fabric mod that hides the bottom bedrock layers in the Overworld.
 
+Also by me: [DonutMaparts](https://exdede.xyz/maparts), the mapart wall for DonutSMP.
+
 At the very bottom of every Minecraft world there's a layer of bedrock with a
 random bumpy pattern. That pattern is different in every spot, so people watching
 your videos or streams can find your coords using server seed and figure out 
