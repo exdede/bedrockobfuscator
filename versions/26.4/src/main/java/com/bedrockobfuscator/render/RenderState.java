@@ -61,7 +61,9 @@ public final class RenderState {
             Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE,
             Blocks.LAPIS_ORE, Blocks.DEEPSLATE_LAPIS_ORE,
             Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE,
-            Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE);
+            Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE,
+            // The big veins hold these too.
+            Blocks.RAW_IRON_BLOCK, Blocks.RAW_COPPER_BLOCK);
 
     private static final Set<Block> DEEPSLATE_ORE_BLOCKS = Set.of(
             Blocks.DEEPSLATE_COAL_ORE, Blocks.DEEPSLATE_IRON_ORE,
@@ -124,23 +126,74 @@ public final class RenderState {
 
         if ((hideOres || hideStoneVariants) && y >= undergroundMinY && y <= undergroundMaxY) {
             hookRan = true;
-            return decideUnderground(original, y);
+            return decideUnderground(original, x, y, z, target);
         }
 
         return original;
     }
 
-    private static BlockState decideUnderground(BlockState original, int y) {
+    private static BlockState decideUnderground(BlockState original, int x, int y, int z, MeshTarget target) {
         Block block = original.getBlock();
-        boolean hide = (hideOres && ORE_BLOCKS.contains(block))
-                || (hideStoneVariants && STONE_VARIANT_BLOCKS.contains(block));
-        if (!hide) {
-            return original;
+        if (hideOres && ORE_BLOCKS.contains(block)) {
+            return surroundings(block, x, y, z, target);
         }
-        // An ore says what is around it. For the rest: Y 0 and below is all
-        // deepslate, and up to Y 8 the two are mixed.
-        boolean deepslate = ORE_BLOCKS.contains(block) ? DEEPSLATE_ORE_BLOCKS.contains(block) : y <= 0;
-        return deepslate ? DEEPSLATE_STATE : STONE_STATE;
+        if (hideStoneVariants && STONE_VARIANT_BLOCKS.contains(block)) {
+            return plainStone(y);
+        }
+        return original;
+    }
+
+    /** Y 0 and below is all deepslate; up to Y 8 the two are mixed. */
+    private static BlockState plainStone(int y) {
+        return y <= 0 ? DEEPSLATE_STATE : STONE_STATE;
+    }
+
+    /**
+     * What most of the rock touching an ore is drawn as. Anything else stands
+     * out and marks the ore: stone in deepslate, or either of them in andesite.
+     */
+    private static BlockState surroundings(Block ore, int x, int y, int z, MeshTarget target) {
+        BlockState best = null;
+        int bestCount = 0;
+        BlockState[] seen = new BlockState[6];
+        // Guard against recursing back into our own hook while we probe.
+        MeshProbe.PROBING.set(Boolean.TRUE);
+        try {
+            for (int i = 0; i < 6; i++) {
+                int step = (i & 1) == 0 ? -1 : 1;
+                int axis = i >> 1;
+                seen[i] = drawnRock(target.bedrockobfuscator$stateAt(
+                        axis == 0 ? x + step : x, axis == 1 ? y + step : y, axis == 2 ? z + step : z),
+                        axis == 1 ? y + step : y);
+                int count = 0;
+                for (int j = 0; j <= i; j++) {
+                    if (seen[j] == seen[i]) count++;
+                }
+                if (seen[i] != null && count > bestCount) {
+                    best = seen[i];
+                    bestCount = count;
+                }
+            }
+        } finally {
+            MeshProbe.PROBING.set(Boolean.FALSE);
+        }
+        if (best != null) {
+            return best;
+        }
+        // Only air or other ores around it: go by the kind of ore.
+        return DEEPSLATE_ORE_BLOCKS.contains(ore) ? DEEPSLATE_STATE : plainStone(y);
+    }
+
+    /** How a natural rock block is drawn, or null for anything else. */
+    private static BlockState drawnRock(BlockState state, int y) {
+        Block block = state.getBlock();
+        if (block == Blocks.STONE || block == Blocks.DEEPSLATE) {
+            return block.defaultBlockState();
+        }
+        if (!STONE_VARIANT_BLOCKS.contains(block)) {
+            return null;
+        }
+        return hideStoneVariants && y >= undergroundMinY && y <= undergroundMaxY ? plainStone(y) : block.defaultBlockState();
     }
 
     private static boolean isVoidShaft(int x, int z, MeshTarget target) {
@@ -148,7 +201,7 @@ public final class RenderState {
         MeshProbe.PROBING.set(Boolean.TRUE);
         try {
             for (int y = MIN_Y; y <= MAX_Y; y++) {
-                if (!target.bedrockobfuscator$isAirAt(x, y, z)) {
+                if (!target.bedrockobfuscator$stateAt(x, y, z).isAir()) {
                     return false;
                 }
             }
