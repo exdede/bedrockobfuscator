@@ -32,7 +32,7 @@ Turn the mod off and the real bedrock shows again right away.
 
 ## Requirements
 
-- Minecraft 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, or 26.3
+- Minecraft 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3, or 26.4
 - Fabric Loader
 - Fabric API
 - MaLiLib
@@ -60,6 +60,7 @@ independent build:
 - `versions/26.1.2/`
 - `versions/26.2/`
 - `versions/26.3/`
+- `versions/26.4/`
 
 ## Building
 
