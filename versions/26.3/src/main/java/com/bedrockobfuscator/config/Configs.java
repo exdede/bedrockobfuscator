@@ -1,11 +1,8 @@
 package com.bedrockobfuscator.config;
 
 import com.bedrockobfuscator.Reference;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import fi.dy.masa.malilib.config.ConfigUtils;
 import fi.dy.masa.malilib.config.IConfigBase;
 import fi.dy.masa.malilib.config.IConfigHandler;
@@ -16,10 +13,6 @@ import fi.dy.masa.malilib.config.options.ConfigInteger;
 import fi.dy.masa.malilib.config.options.ConfigString;
 import net.fabricmc.loader.api.FabricLoader;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -34,7 +27,6 @@ public class Configs implements IConfigHandler {
 
     public static final Configs INSTANCE = new Configs();
 
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String CATEGORY = "Bedrock Obfuscator";
 
     // Master switch, doubles as the "toggle overlay" hotkey. Default OFF, default
@@ -92,18 +84,10 @@ public class Configs implements IConfigHandler {
 
     @Override
     public void load() {
-        Path path = configFile();
-        if (!Files.isReadable(path)) {
-            return;
-        }
-        try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-            JsonElement el = JsonParser.parseReader(reader);
-            if (el != null && el.isJsonObject()) {
-                migrateKeyNames(el);
-                ConfigUtils.readConfigBase(el.getAsJsonObject(), CATEGORY, OPTIONS);
-            }
-        } catch (Exception e) {
-            // A corrupt config should never crash the game; just keep defaults.
+        JsonObject settings = SettingsFile.read(configFile());
+        if (settings != null) {
+            migrateKeyNames(settings);
+            ConfigUtils.readConfigBase(settings, CATEGORY, OPTIONS);
         }
     }
 
@@ -111,13 +95,7 @@ public class Configs implements IConfigHandler {
     public void save() {
         JsonObject root = new JsonObject();
         ConfigUtils.writeConfigBase(root, CATEGORY, OPTIONS);
-        try {
-            Path path = configFile();
-            Files.createDirectories(path.getParent());
-            Files.writeString(path, GSON.toJson(root), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            // Nothing sensible to do here; settings just will not persist.
-        }
+        SettingsFile.write(configFile(), root);
     }
 
     /**
