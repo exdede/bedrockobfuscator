@@ -17,21 +17,24 @@ public final class OverlapTracker {
 
     private static final long[] EMPTY = new long[0];
 
+    /** A box that only touches the next block ends exactly on its edge and is not inside it. */
+    private static final double TOUCH = 1.0e-6;
+
     private OverlapTracker() {}
 
     public static long[] compute(LocalPlayer player) {
         AABB box = player.getBoundingBox();
 
         int minY = Math.max(RenderState.MIN_Y, Mth.floor(box.minY));
-        int maxY = Math.min(RenderState.MAX_Y, Mth.floor(box.maxY));
+        int maxY = Math.min(RenderState.MAX_Y, Mth.floor(box.maxY - TOUCH));
         if (minY > maxY) {
             return EMPTY;
         }
 
         int minX = Mth.floor(box.minX);
-        int maxX = Mth.floor(box.maxX);
+        int maxX = Mth.floor(box.maxX - TOUCH);
         int minZ = Mth.floor(box.minZ);
-        int maxZ = Mth.floor(box.maxZ);
+        int maxZ = Mth.floor(box.maxZ - TOUCH);
 
         int count = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
         long[] result = new long[count];
