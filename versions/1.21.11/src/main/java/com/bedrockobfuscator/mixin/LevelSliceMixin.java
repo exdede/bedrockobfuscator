@@ -44,11 +44,11 @@ public class LevelSliceMixin implements MeshTarget {
     }
 
     @Override
-    public boolean bedrockobfuscator$isAirAt(int x, int y, int z) {
+    public BlockState bedrockobfuscator$stateAt(int x, int y, int z) {
         // Reads the real snapshot state through the BlockPos accessor, which on
         // LevelSlice is a different method than the (int,int,int) one we hook,
         // so it returns the untouched block.
         BlockPos.MutableBlockPos scratch = MeshProbe.SCRATCH.get();
-        return ((BlockAndTintGetter) (Object) this).getBlockState(scratch.set(x, y, z)).isAir();
+        return ((BlockAndTintGetter) (Object) this).getBlockState(scratch.set(x, y, z));
     }
 }
