@@ -22,7 +22,7 @@ your collisions, or anything on the server. Everyone else sees the normal game.
 - Optionally hides ores (on by default) and other underground blocks like andesite,
   granite, diorite, tuff, gravel, and dirt (off by default) within a height range you
   choose, so people can't use exposed ore veins or stone patterns to guess your location
-- Hidden ores and blocks are drawn as deepslate below Y 0 and stone above it
+- Hidden ores and blocks are drawn as the deepslate or stone around them
 
 ## How it works
 

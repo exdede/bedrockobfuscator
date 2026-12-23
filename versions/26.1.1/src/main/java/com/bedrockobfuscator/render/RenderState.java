@@ -63,6 +63,12 @@ public final class RenderState {
             Blocks.EMERALD_ORE, Blocks.DEEPSLATE_EMERALD_ORE,
             Blocks.DIAMOND_ORE, Blocks.DEEPSLATE_DIAMOND_ORE);
 
+    private static final Set<Block> DEEPSLATE_ORE_BLOCKS = Set.of(
+            Blocks.DEEPSLATE_COAL_ORE, Blocks.DEEPSLATE_IRON_ORE,
+            Blocks.DEEPSLATE_COPPER_ORE, Blocks.DEEPSLATE_GOLD_ORE,
+            Blocks.DEEPSLATE_REDSTONE_ORE, Blocks.DEEPSLATE_LAPIS_ORE,
+            Blocks.DEEPSLATE_EMERALD_ORE, Blocks.DEEPSLATE_DIAMOND_ORE);
+
     private static final Set<Block> STONE_VARIANT_BLOCKS = Set.of(
             Blocks.ANDESITE, Blocks.GRANITE, Blocks.DIORITE,
             Blocks.TUFF, Blocks.GRAVEL, Blocks.DIRT);
@@ -131,7 +137,10 @@ public final class RenderState {
         if (!hide) {
             return original;
         }
-        return y < 0 ? DEEPSLATE_STATE : STONE_STATE;
+        // An ore says what is around it. For the rest: Y 0 and below is all
+        // deepslate, and up to Y 8 the two are mixed.
+        boolean deepslate = ORE_BLOCKS.contains(block) ? DEEPSLATE_ORE_BLOCKS.contains(block) : y <= 0;
+        return deepslate ? DEEPSLATE_STATE : STONE_STATE;
     }
 
     private static boolean isVoidShaft(int x, int z, MeshTarget target) {
