@@ -19,6 +19,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 
 import java.util.Arrays;
 
@@ -77,6 +78,8 @@ public class BedrockObfuscatorClient implements ClientModInitializer {
     /** Seed the worker-thread-visible state from the loaded config, at startup. */
     public static void applyConfigToRenderState() {
         RenderState.enabled = Configs.ENABLED.getBooleanValue();
+        // Left on since last time: check the render hook as if just turned on.
+        hookCheckTimer = RenderState.enabled ? 60 : 0;
         lastFill = Configs.FILL_BLOCK.getStringValue();
         RenderState.fillState = FillBlockFilter.resolve(lastFill);
 
@@ -141,8 +144,10 @@ public class BedrockObfuscatorClient implements ClientModInitializer {
             LocalPlayer probe = mc.player;
             boolean atBedrockDepth = probe != null
                     && mc.level != null
-                    && mc.level.dimension() == Level.OVERWORLD
-                    && probe.getY() <= RenderState.MAX_Y + 8;
+                    && isOverworld(mc.level)
+                    && probe.getY() <= RenderState.MAX_Y + 8
+                    // Just joined: nothing is drawn before the chunk is here.
+                    && mc.level.getChunkSource().hasChunk(probe.getBlockX() >> 4, probe.getBlockZ() >> 4);
             if (atBedrockDepth) {
                 hookCheckTimer--;
                 if (hookCheckTimer == 0) {
@@ -191,6 +196,15 @@ public class BedrockObfuscatorClient implements ClientModInitializer {
         }
     }
 
+    /**
+     * Servers give their extra worlds other names ("minecraft:resource"), but
+     * those are still generated as an Overworld, with the same bedrock and ores.
+     */
+    private static boolean isOverworld(Level level) {
+        return level.dimension() == Level.OVERWORLD
+                || level.dimensionTypeRegistration().is(BuiltinDimensionTypes.OVERWORLD);
+    }
+
     /** Track dimension and the player-overlap exception. */
     private void updateDimensionAndOverlap(Minecraft mc) {
         LocalPlayer player = mc.player;
@@ -206,7 +220,7 @@ public class BedrockObfuscatorClient implements ClientModInitializer {
             return;
         }
 
-        boolean overworld = mc.level.dimension() == Level.OVERWORLD;
+        boolean overworld = isOverworld(mc.level);
         RenderState.overworld = overworld;
 
         // Sections meshed before we first learned the dimension (or right after
