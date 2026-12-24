@@ -35,8 +35,8 @@ public class RenderSectionRegionMixin implements MeshTarget {
     }
 
     @Override
-    public boolean bedrockobfuscator$isAirAt(int x, int y, int z) {
+    public BlockState bedrockobfuscator$stateAt(int x, int y, int z) {
         BlockPos.MutableBlockPos scratch = MeshProbe.SCRATCH.get();
-        return ((BlockAndTintGetter) (Object) this).getBlockState(scratch.set(x, y, z)).isAir();
+        return ((BlockAndTintGetter) (Object) this).getBlockState(scratch.set(x, y, z));
     }
 }
